@@ -49,6 +49,10 @@ public class RiskAssessmentService {
             return "EarlyOnset";
         }
 
+        if (age < 30 && "F".equalsIgnoreCase(gender) && triggerCount >= 7) {
+            return "EarlyOnset";
+        }
+
         return "None";
     }
 
@@ -70,8 +74,7 @@ public class RiskAssessmentService {
                     count++;
                     index += normalizedTrigger.length();
                 }
-
-}
+            }
         }
         return count;
     }
