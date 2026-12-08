@@ -6,6 +6,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 public class RiskAssessmentServiceTest {
@@ -202,5 +203,22 @@ public class RiskAssessmentServiceTest {
         String result = riskAssessmentService.assess(notes, 24, "F");
 
         assertThat(result).isEqualTo("EarlyOnset");
+    }
+
+    @Test
+    public void shouldThrowExceptionWhenRiskAssessmentIsNotDefined() {
+
+        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
+
+        List<String> notes = List.of(
+                "Poids",
+                "Anormal",
+                "Cholestérol",
+                "Réaction"
+        );
+
+        assertThatThrownBy(() ->
+                riskAssessmentService.assess(notes, 25, "M"))
+                .hasMessage("L’évaluation des risques n’est pas définie pour ce patient.");
     }
 }
