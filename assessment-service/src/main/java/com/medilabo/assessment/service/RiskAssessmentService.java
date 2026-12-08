@@ -41,6 +41,10 @@ public class RiskAssessmentService {
             return "InDanger";
         }
 
+        if (age > 30 && triggerCount >= 6 && triggerCount <= 7) {
+            return "InDanger";
+        }
+
         return "None";
     }
 
