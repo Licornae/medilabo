@@ -1,5 +1,6 @@
 package com.medilabo.assessment.service;
 
+import com.medilabo.assessment.exception.RiskAssessmentNotDefinedException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -26,6 +27,10 @@ public class RiskAssessmentService {
         int triggerCount = countTriggers(notes);
 
         if (triggerCount == 0 ) {
+            return "None";
+        }
+
+        if (age > 30 && triggerCount == 1) {
             return "None";
         }
 
@@ -56,8 +61,7 @@ public class RiskAssessmentService {
         if (age > 30 && triggerCount >= 8) {
             return "EarlyOnset";
         }
-
-        return "None";
+        throw new RiskAssessmentNotDefinedException();
     }
 
     private int countTriggers(List<String> notes) {
