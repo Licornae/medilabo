@@ -17,7 +17,7 @@ public class RiskAssessmentService {
             "Fumeuse",
             "Anormal",
             "Cholestérol",
-            "Vertiges",
+            "Vertige",
             "Rechute",
             "Réaction",
             "Anticorps");
@@ -64,19 +64,18 @@ public class RiskAssessmentService {
 
         int count = 0;
 
-        for (String note : notes) {
+        List<String> normalizedNotes = notes.stream()
+                .map(note -> note.toLowerCase(Locale.ROOT))
+                .toList();
 
-            String normalizedNote = note.toLowerCase(Locale.ROOT);
+        for (String trigger : TRIGGERS) {
 
-            for (String trigger : TRIGGERS) {
+            String normalizedTrigger = trigger.toLowerCase(Locale.ROOT);
 
-                String normalizedTrigger = trigger.toLowerCase(Locale.ROOT);
-
-                int index = 0;
-
-                while ((index = normalizedNote.indexOf(normalizedTrigger, index)) != -1) {
+            for (String note : normalizedNotes) {
+                if (note.contains(normalizedTrigger)) {
                     count++;
-                    index += normalizedTrigger.length();
+                    break;
                 }
             }
         }
