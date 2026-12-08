@@ -100,7 +100,7 @@ public class RiskAssessmentServiceTest {
 
     @ParameterizedTest
     @ValueSource(ints = {5, 6})
-    void shouldReturnEarlyOnsetForManUnder30(int triggerCount) {
+    public void shouldReturnEarlyOnsetForManUnder30(int triggerCount) {
 
         RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
 
