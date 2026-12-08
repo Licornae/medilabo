@@ -53,6 +53,10 @@ public class RiskAssessmentService {
             return "EarlyOnset";
         }
 
+        if (age > 30 && triggerCount >= 8) {
+            return "EarlyOnset";
+        }
+
         return "None";
     }
 
