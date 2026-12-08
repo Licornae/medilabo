@@ -39,4 +39,21 @@ public class RiskAssessmentServiceTest {
 
         assertThat(result).isEqualTo("Borderline");
     }
+
+    @Test
+    void shouldReturnInDangerForManUnder30WithThreeTriggers() {
+
+        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
+
+        List<String> notes = List.of(
+                "Le patient déclare qu'il fume depuis peu",
+                "Le patient déclare qu'il est fumeur et qu'il a cessé de fumer l'année dernière " +
+                        "Il se plaint également de crises d’apnée respiratoire anormales " +
+                        "Tests de laboratoire indiquant un taux de cholestérol LDL élevé"
+        );
+
+        String result = riskAssessmentService.assess(notes, 22, "M");
+
+        assertThat(result).isEqualTo("InDanger");
+    }
 }
