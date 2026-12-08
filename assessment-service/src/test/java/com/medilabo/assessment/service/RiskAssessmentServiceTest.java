@@ -41,7 +41,7 @@ public class RiskAssessmentServiceTest {
     }
 
     @Test
-    void shouldReturnInDangerForManUnder30WithThreeTriggers() {
+    public void shouldReturnInDangerForManUnder30WithThreeTriggers() {
 
         RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
 
@@ -53,6 +53,22 @@ public class RiskAssessmentServiceTest {
         );
 
         String result = riskAssessmentService.assess(notes, 22, "M");
+
+        assertThat(result).isEqualTo("InDanger");
+    }
+
+    @Test
+    public void shouldReturnInDangerForWomanUnder30WithFourTriggers() {
+
+        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
+
+        List<String> notes = List.of(
+                "Le patient présente un poids anormal",
+                "Le taux de cholestérol est élevé",
+                "Le patient présente une réaction aux médicaments"
+        );
+
+        String result = riskAssessmentService.assess(notes, 25, "F");
 
         assertThat(result).isEqualTo("InDanger");
     }
