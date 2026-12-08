@@ -33,6 +33,10 @@ public class RiskAssessmentService {
             return "Borderline";
         }
 
+        if (age < 30 && "M".equalsIgnoreCase(gender) && triggerCount == 3) {
+            return "InDanger";
+        }
+
         return "None";
     }
 
