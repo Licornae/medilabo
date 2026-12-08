@@ -45,6 +45,10 @@ public class RiskAssessmentService {
             return "InDanger";
         }
 
+        if (age < 30 && "M".equalsIgnoreCase(gender) && triggerCount >= 5) {
+            return "EarlyOnset";
+        }
+
         return "None";
     }
 
