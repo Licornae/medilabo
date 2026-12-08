@@ -168,4 +168,39 @@ public class RiskAssessmentServiceTest {
 
         assertThat(result).isEqualTo("EarlyOnset");
     }
+
+    @Test
+    public void shouldReturnNoneForReferencePatient() {
+
+        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
+
+        List<String> notes = List.of(
+                "Le patient déclare qu'il 'se sent très bien' Poids égal ou inférieur au poids recommandé"
+        );
+
+        String result = riskAssessmentService.assess(notes, 59, "F");
+
+        assertThat(result).isEqualTo("None");
+    }
+
+    @Test
+    public void shouldReturnEarlyOnsetForReferencePatient() {
+
+        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
+
+        List<String> notes = List.of(
+                "Le patient déclare qu'il lui est devenu difficile de monter les escaliers " +
+                        "Il se plaint également d’être essoufflé Tests de laboratoire indiquant que les anticorps sont élevés Réaction aux médicaments",
+
+                "Le patient déclare qu'il a mal au dos lorsqu'il reste assis pendant longtemps",
+
+                "Le patient déclare avoir commencé à fumer depuis peu Hémoglobine A1C supérieure au niveau recommandé",
+
+                "Taille, Poids, Cholestérol, Vertige et Réaction"
+        );
+
+        String result = riskAssessmentService.assess(notes, 24, "F");
+
+        assertThat(result).isEqualTo("EarlyOnset");
+    }
 }
