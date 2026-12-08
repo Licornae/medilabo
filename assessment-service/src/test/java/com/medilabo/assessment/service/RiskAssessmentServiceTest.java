@@ -275,4 +275,36 @@ public class RiskAssessmentServiceTest {
 
         assertThat(result).isEqualTo(expectedRisk);
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "HÉMOGLOBINE A1C",
+            "MICROALBUMINE",
+            "TAILLE",
+            "POIDS",
+            "FUMEUR",
+            "FUMEUSE",
+            "ANORMAL",
+            "CHOLESTÉROL",
+            "VERTIGE",
+            "VERTIGES",
+            "RECHUTE",
+            "RÉACTION",
+            "ANTICORPS"
+    })
+    public void shouldDetectEachTriggerRegardlessOfCase(String trigger) {
+
+        RiskAssessmentService riskAssessmentService =
+                new RiskAssessmentService();
+
+        String otherTrigger = "POIDS".equals(trigger)
+                ? "Taille"
+                : "Poids";
+
+        List<String> notes = List.of(trigger, otherTrigger);
+
+        String result = riskAssessmentService.assess(notes, 45, "F");
+
+        assertThat(result).isEqualTo("Borderline");
+    }
 }
