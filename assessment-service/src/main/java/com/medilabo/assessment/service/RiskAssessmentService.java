@@ -23,6 +23,8 @@ public class RiskAssessmentService {
             "Réaction",
             "Anticorps");
 
+    // Hypothèse métier : les patients âgés exactement de 30 ans
+    // sont inclus dans la catégorie des patients de 30 ans et plus.
     public String assess(List<String> notes, int age, String gender) {
         int triggerCount = countTriggers(notes);
 
@@ -30,11 +32,11 @@ public class RiskAssessmentService {
             return "None";
         }
 
-        if (age > 30 && triggerCount == 1) {
+        if (age >= 30 && triggerCount == 1) {
             return "None";
         }
 
-        if (age > 30 && triggerCount >= 2 && triggerCount <= 5) {
+        if (age >= 30 && triggerCount >= 2 && triggerCount <= 5) {
             return "Borderline";
         }
 
@@ -46,7 +48,7 @@ public class RiskAssessmentService {
             return "InDanger";
         }
 
-        if (age > 30 && triggerCount >= 6 && triggerCount <= 7) {
+        if (age >= 30 && triggerCount >= 6 && triggerCount <= 7) {
             return "InDanger";
         }
 
@@ -58,7 +60,7 @@ public class RiskAssessmentService {
             return "EarlyOnset";
         }
 
-        if (age > 30 && triggerCount >= 8) {
+        if (age >= 30 && triggerCount >= 8) {
             return "EarlyOnset";
         }
         throw new RiskAssessmentNotDefinedException();

@@ -1,7 +1,9 @@
 package com.medilabo.assessment.service;
 
+import com.medilabo.assessment.exception.RiskAssessmentNotDefinedException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
@@ -205,20 +207,72 @@ public class RiskAssessmentServiceTest {
         assertThat(result).isEqualTo("EarlyOnset");
     }
 
-    @Test
-    public void shouldThrowExceptionWhenRiskAssessmentIsNotDefined() {
+    @ParameterizedTest
+    @CsvSource({
+            "25, M, 1",
+            "25, M, 2",
+            "25, M, 4",
+            "25, F, 1",
+            "25, F, 2",
+            "25, F, 3",
+            "25, F, 5",
+            "25, F, 6",
+    })
+    public void shouldThrowExceptionWhenRiskAssessmentIsNotDefined(
+            int age, String gender, int triggerCount) {
 
         RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
 
-        List<String> notes = List.of(
+        List<String> triggers = List.of(
+                "Hémoglobine A1C",
+                "Microalbumine",
+                "Taille",
                 "Poids",
                 "Anormal",
                 "Cholestérol",
-                "Réaction"
+                "Réaction",
+                "Anticorps"
         );
 
+        List<String> notes = triggers.subList(0, triggerCount);
+
         assertThatThrownBy(() ->
-                riskAssessmentService.assess(notes, 25, "M"))
-                .hasMessage("L’évaluation des risques n’est pas définie pour ce patient.");
+                riskAssessmentService.assess(notes, age, gender)
+        ).isInstanceOf(RiskAssessmentNotDefinedException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "0, None",
+            "1, None",
+            "2, Borderline",
+            "5, Borderline",
+            "6, InDanger",
+            "7, InDanger",
+            "8, EarlyOnset",
+            "9, EarlyOnset"
+    })
+    public void shouldAssessPatientExactly30YearsOld(
+            int triggerCount, String expectedRisk) {
+
+        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
+
+        List<String> triggers = List.of(
+                "Hémoglobine A1C",
+                "Microalbumine",
+                "Taille",
+                "Poids",
+                "Anormal",
+                "Cholestérol",
+                "Réaction",
+                "Anticorps",
+                "Rechute"
+        );
+
+        List<String> notes = triggers.subList(0, triggerCount);
+
+        String result = riskAssessmentService.assess(notes, 30, "M");
+
+        assertThat(result).isEqualTo(expectedRisk);
     }
 }
