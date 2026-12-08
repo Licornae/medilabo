@@ -77,7 +77,7 @@ public class RiskAssessmentServiceTest {
 
     @ParameterizedTest
     @ValueSource(ints = {6, 7})
-    void shouldReturnInDangerForPatientOver30(int triggerCount) {
+    public void shouldReturnInDangerForPatientOver30(int triggerCount) {
 
         RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
 
@@ -96,5 +96,27 @@ public class RiskAssessmentServiceTest {
         String result = riskAssessmentService.assess(notes, 45, "M");
 
         assertThat(result).isEqualTo("InDanger");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {5, 6})
+    void shouldReturnEarlyOnsetForManUnder30(int triggerCount) {
+
+        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
+
+        List<String> triggers = List.of(
+                "Hémoglobine A1C",
+                "Microalbumine",
+                "Taille",
+                "Poids",
+                "Anormal",
+                "Cholestérol"
+        );
+
+        List<String> notes = triggers.subList(0, triggerCount);
+
+        String result = riskAssessmentService.assess(notes, 25, "M");
+
+        assertThat(result).isEqualTo("EarlyOnset");
     }
 }
