@@ -119,4 +119,28 @@ public class RiskAssessmentServiceTest {
 
         assertThat(result).isEqualTo("EarlyOnset");
     }
+
+    @ParameterizedTest
+    @ValueSource(ints = {7, 8})
+    public void shouldReturnEarlyOnsetForWomanUnder30(int triggerCount) {
+
+        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
+
+        List<String> triggers = List.of(
+                "Hémoglobine A1C",
+                "Microalbumine",
+                "Taille",
+                "Poids",
+                "Anormal",
+                "Cholestérol",
+                "Réaction",
+                "Anticorps"
+        );
+
+        List<String> notes = triggers.subList(0, triggerCount);
+
+        String result = riskAssessmentService.assess(notes, 25, "F");
+
+        assertThat(result).isEqualTo("EarlyOnset");
+    }
 }
