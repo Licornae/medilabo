@@ -32,37 +32,60 @@ public class RiskAssessmentService {
             return "None";
         }
 
-        if (age >= 30 && triggerCount == 1) {
-            return "None";
+        if (age >= 30) {
+            return assessOlderPatient(triggerCount);
         }
+        return switch (gender == null ? "" : gender.toUpperCase(Locale.ROOT)) {
+            case "M" -> assessYoungMan(triggerCount);
+            case "F" -> assessYoungWoman(triggerCount);
+            default -> throw new RiskAssessmentNotDefinedException();
+        };
+    }
 
-        if (age >= 30 && triggerCount >= 2 && triggerCount <= 5) {
-            return "Borderline";
-        }
+    private String assessOlderPatient(int triggerCount) {
 
-        if (age < 30 && "M".equalsIgnoreCase(gender) && triggerCount == 3) {
+        return switch (triggerCount) {
+
+            // Hypothèse métier provisoire liée à TestNone.
+            case 1 -> "None";
+
+            case 2, 3, 4, 5 -> "Borderline";
+
+            case 6, 7 -> "InDanger";
+
+            default -> {
+                if (triggerCount >= 8) {
+                    yield "EarlyOnset";
+                }
+
+                throw new RiskAssessmentNotDefinedException();
+            }
+        };
+    }
+
+    private String assessYoungMan(int triggerCount) {
+
+        if (triggerCount == 3) {
             return "InDanger";
         }
 
-        if (age < 30 && "F".equalsIgnoreCase(gender) && triggerCount == 4) {
+        if (triggerCount >= 5) {
+            return "EarlyOnset";
+        }
+
+        throw new RiskAssessmentNotDefinedException();
+    }
+
+    private String assessYoungWoman(int triggerCount) {
+
+        if (triggerCount == 4) {
             return "InDanger";
         }
 
-        if (age >= 30 && triggerCount >= 6 && triggerCount <= 7) {
-            return "InDanger";
-        }
-
-        if (age < 30 && "M".equalsIgnoreCase(gender) && triggerCount >= 5) {
+        if (triggerCount >= 7) {
             return "EarlyOnset";
         }
 
-        if (age < 30 && "F".equalsIgnoreCase(gender) && triggerCount >= 7) {
-            return "EarlyOnset";
-        }
-
-        if (age >= 30 && triggerCount >= 8) {
-            return "EarlyOnset";
-        }
         throw new RiskAssessmentNotDefinedException();
     }
 
