@@ -67,4 +67,25 @@ public class AssessmentServiceTest {
         verify(noteClient).getNotesByPatientId(3);
         verify(riskAssessmentService).assess(List.of("Fumeur", "Anormal", "Cholestérol"), 21, "M");
     }
+
+    @Test
+    public void shouldAssessRiskWhenPatientHasNoNotes() {
+
+        PatientDto patient = new PatientDto(LocalDate.of(1980, 1, 1), "F");
+
+        when(patientClient.getPatientById(1)).thenReturn(patient);
+
+        when(noteClient.getNotesByPatientId(1)).thenReturn(List.of());
+
+        when(riskAssessmentService.assess(List.of(), 46, "F")).thenReturn("None");
+
+        String result = assessmentService.assessByPatientId(1);
+
+        assertThat(result).isEqualTo("None");
+
+        verify(patientClient).getPatientById(1);
+        verify(noteClient).getNotesByPatientId(1);
+
+        verify(riskAssessmentService).assess(List.of(), 46, "F");
+    }
 }
