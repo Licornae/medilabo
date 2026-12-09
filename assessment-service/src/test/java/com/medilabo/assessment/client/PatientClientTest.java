@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.http.*;
 
@@ -81,6 +82,19 @@ public class PatientClientTest {
 
         assertThatThrownBy(() -> patientClient.getPatientById(999))
                 .isInstanceOf(HttpClientErrorException.NotFound.class);
+
+        mockServer.verify();
+    }
+
+    @Test
+    public void shouldThrowExceptionWhenPatientServiceIsUnavailable() {
+
+        mockServer.expect(requestTo("http://localhost:8081/patients/1"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+
+        assertThatThrownBy(() -> patientClient.getPatientById(1))
+                .isInstanceOf(HttpServerErrorException.ServiceUnavailable.class);
 
         mockServer.verify();
     }
