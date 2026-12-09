@@ -1,5 +1,6 @@
 package com.medilabo.assessment.controller;
 
+import com.medilabo.assessment.exception.RiskAssessmentNotDefinedException;
 import com.medilabo.assessment.service.AssessmentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +36,21 @@ public class AssessmentControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.patientId").value(3))
                 .andExpect(jsonPath("$.risk").value("InDanger"));
+
+        verify(assessmentService).assessByPatientId(3);
+    }
+
+    @Test
+    public void shouldReturn422WhenRiskAssessmentIsNotDefined() throws Exception {
+
+        when(assessmentService.assessByPatientId(3))
+                .thenThrow(new RiskAssessmentNotDefinedException());
+
+        mockMvc.perform(get("/assessments/3"))
+                .andExpect(status().is(422))
+                .andExpect(jsonPath("$.message").value(
+                        "L’évaluation des risques n’est pas définie pour ce patient."
+                ));
 
         verify(assessmentService).assessByPatientId(3);
     }
