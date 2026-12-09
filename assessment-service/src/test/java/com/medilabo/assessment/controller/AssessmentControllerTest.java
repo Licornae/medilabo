@@ -1,0 +1,41 @@
+package com.medilabo.assessment.controller;
+
+import com.medilabo.assessment.service.AssessmentService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+public class AssessmentControllerTest {
+
+    private MockMvc mockMvc;
+    private AssessmentService assessmentService;
+
+    @BeforeEach
+    public void setUp() {
+
+        assessmentService = mock(AssessmentService.class);
+
+        mockMvc = MockMvcBuilders
+                .standaloneSetup(new AssessmentController(assessmentService))
+                .build();
+    }
+
+    @Test
+    public void shouldReturnRiskAssessmentByPatientId() throws Exception {
+
+        when(assessmentService.assessByPatientId(3))
+                .thenReturn("InDanger");
+
+        mockMvc.perform(get("/assessments/3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.patientId").value(3))
+                .andExpect(jsonPath("$.risk").value("InDanger"));
+
+        verify(assessmentService).assessByPatientId(3);
+    }
+}
