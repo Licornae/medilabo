@@ -73,4 +73,19 @@ public class NoteClientTest {
 
         mockServer.verify();
     }
+
+    @Test
+    public void shouldReturnEmptyListWhenPatientHasNoNotes() {
+
+        mockServer.expect(requestTo(
+                        "http://localhost:8081/notes/patient/1"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+
+        List<NoteDto> result = noteClient.getNotesByPatientId(1);
+
+        assertThat(result).isNotNull().isEmpty();
+
+        mockServer.verify();
+    }
 }
