@@ -6,6 +6,9 @@ import com.medilabo.assessment.dto.NoteDto;
 import com.medilabo.assessment.dto.PatientDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -13,6 +16,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.mockito.Mockito.*;
 
@@ -87,5 +91,38 @@ public class AssessmentServiceTest {
         verify(noteClient).getNotesByPatientId(1);
 
         verify(riskAssessmentService).assess(List.of(), 46, "F");
+    }
+
+    @Test
+    public void shouldThrowExceptionWhenPatientNotFound() {
+
+        when(patientClient.getPatientById(999))
+                .thenThrow(new HttpClientErrorException(HttpStatus.NOT_FOUND));
+
+        assertThatThrownBy(() -> assessmentService.assessByPatientId(999))
+                .isInstanceOf(HttpClientErrorException.class);
+
+        verify(patientClient).getPatientById(999);
+
+        verifyNoInteractions(noteClient, riskAssessmentService);
+    }
+
+    @Test
+    public void shouldThrowExceptionWhenNoteServiceIsUnavailable() {
+
+        PatientDto patient = new PatientDto(LocalDate.of(1980, 1, 1), "F");
+
+        when(patientClient.getPatientById(1)).thenReturn(patient);
+
+        when(noteClient.getNotesByPatientId(1))
+                .thenThrow(new HttpServerErrorException(HttpStatus.SERVICE_UNAVAILABLE));
+
+        assertThatThrownBy(() -> assessmentService.assessByPatientId(1))
+                .isInstanceOf(HttpServerErrorException.class);
+
+        verify(patientClient).getPatientById(1);
+        verify(noteClient).getNotesByPatientId(1);
+
+        verifyNoInteractions(riskAssessmentService);
     }
 }
