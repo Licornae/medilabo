@@ -6,6 +6,8 @@ import com.medilabo.assessment.dto.NoteDto;
 import com.medilabo.assessment.dto.PatientDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
@@ -124,5 +126,34 @@ public class AssessmentServiceTest {
         verify(noteClient).getNotesByPatientId(1);
 
         verifyNoInteractions(riskAssessmentService);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "1996-06-18, 29",
+            "1996-06-17, 30",
+            "1996-06-16, 30"
+    })
+    public void shouldCalculateAgeCorrectlyAroundThirtiethBirthday(
+            String birthDate, int expectedAge) {
+
+        PatientDto patient = new PatientDto(
+                LocalDate.parse(birthDate),
+                "M"
+        );
+
+        List<NoteDto> notes = List.of(
+                new NoteDto("Poids"),
+                new NoteDto("Anormal"),
+                new NoteDto("Cholestérol")
+        );
+
+        when(patientClient.getPatientById(1)).thenReturn(patient);
+
+        when(noteClient.getNotesByPatientId(1)).thenReturn(notes);
+
+        assessmentService.assessByPatientId(1);
+
+        verify(riskAssessmentService).assess(List.of("Poids", "Anormal", "Cholestérol"), expectedAge, "M");
     }
 }
