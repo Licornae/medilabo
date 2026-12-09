@@ -1,0 +1,70 @@
+package com.medilabo.assessment.service;
+
+import com.medilabo.assessment.client.NoteClient;
+import com.medilabo.assessment.client.PatientClient;
+import com.medilabo.assessment.dto.NoteDto;
+import com.medilabo.assessment.dto.PatientDto;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+
+import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
+import static org.mockito.Mockito.*;
+
+public class AssessmentServiceTest {
+
+    private PatientClient patientClient;
+    private NoteClient noteClient;
+    private RiskAssessmentService riskAssessmentService;
+    private AssessmentService assessmentService;
+
+    @BeforeEach
+    public void setUp() {
+
+        patientClient = mock(PatientClient.class);
+        noteClient = mock(NoteClient.class);
+        riskAssessmentService = mock(RiskAssessmentService.class);
+
+        //Pour que le test reste valable au cours du temps
+        Clock clock = Clock.fixed(Instant.parse("2026-06-17T12:00:00Z"), ZoneOffset.UTC);
+
+        assessmentService = new AssessmentService(
+                patientClient,
+                noteClient,
+                riskAssessmentService,
+                clock
+        );
+    }
+
+    @Test
+    public void shouldAssessRiskByPatientId() {
+
+        PatientDto patient = new PatientDto(
+                LocalDate.of(2004, 6, 18),
+                "M"
+        );
+
+        List<NoteDto> notes = List.of(
+                new NoteDto("Fumeur"),
+                new NoteDto("Anormal"),
+                new NoteDto("Cholestérol")
+        );
+
+        when(patientClient.getPatientById(3)).thenReturn(patient);
+        when(noteClient.getNotesByPatientId(3)).thenReturn(notes);
+        when(riskAssessmentService.assess(List.of("Fumeur", "Anormal", "Cholestérol"), 21, "M")).thenReturn("InDanger");
+
+        String result = assessmentService.assessByPatientId(3);
+
+        assertThat(result).isEqualTo("InDanger");
+
+        verify(patientClient).getPatientById(3);
+        verify(noteClient).getNotesByPatientId(3);
+        verify(riskAssessmentService).assess(List.of("Fumeur", "Anormal", "Cholestérol"), 21, "M");
+    }
+}
