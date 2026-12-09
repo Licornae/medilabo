@@ -5,6 +5,8 @@ import com.medilabo.assessment.dto.NoteDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.http.*;
 
@@ -12,8 +14,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 public class NoteClientTest {
@@ -85,6 +89,34 @@ public class NoteClientTest {
         List<NoteDto> result = noteClient.getNotesByPatientId(1);
 
         assertThat(result).isNotNull().isEmpty();
+
+        mockServer.verify();
+    }
+
+    @Test
+    public void shouldThrowExceptionWhenNotesEndpointNotFound() {
+
+        mockServer.expect(requestTo(
+                        "http://localhost:8081/notes/patient/999"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        assertThatThrownBy(() -> noteClient.getNotesByPatientId(999))
+                .isInstanceOf(HttpClientErrorException.NotFound.class);
+
+        mockServer.verify();
+    }
+
+    @Test
+    public void shouldThrowExceptionWhenNoteServiceIsUnavailable() {
+
+        mockServer.expect(requestTo(
+                        "http://localhost:8081/notes/patient/1"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+
+        assertThatThrownBy(() -> noteClient.getNotesByPatientId(1))
+                .isInstanceOf(HttpServerErrorException.ServiceUnavailable.class);
 
         mockServer.verify();
     }
