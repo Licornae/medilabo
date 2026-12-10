@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -26,11 +27,12 @@ public class GlobalExceptionHandler {
                 .body(new ErrorDto(exception.getMessage()));
     }
 
-    @ExceptionHandler(HttpServerErrorException.class)
-    public ResponseEntity<ErrorDto> handleServiceUnavailable(
-            HttpServerErrorException exception) {
+    @ExceptionHandler({HttpServerErrorException.class,
+                    ResourceAccessException.class})
+    public ResponseEntity<ErrorDto> handleServiceUnavailable() {
 
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(new ErrorDto("Le service d’évaluation des risques est temporairement indisponible."));
     }
+
 }
