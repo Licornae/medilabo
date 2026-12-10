@@ -24,6 +24,11 @@ public class PatientController {
         this.assessmentService = assessmentService;
     }
 
+    @GetMapping("/")
+    public String redirectToPatientList() {
+        return "redirect:/patients";
+    }
+
     @GetMapping("/patients")
     public String getPatients(Model model) {
 
