@@ -5,8 +5,11 @@ import com.medilabo.assessment.exception.RiskAssessmentNotDefinedException;
 import com.medilabo.assessment.service.AssessmentService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.client.HttpClientErrorException;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -57,5 +60,25 @@ public class AssessmentControllerTest {
                 ));
 
         verify(assessmentService).assessByPatientId(3);
+    }
+
+    @Test
+    public void shouldReturn404WhenPatientNotFound() throws Exception {
+
+        when(assessmentService.assessByPatientId(999))
+                .thenThrow(HttpClientErrorException.create(
+                        HttpStatus.NOT_FOUND, "Not Found",
+                        HttpHeaders.EMPTY,
+                        new byte[0],
+                        null
+                ));
+
+        mockMvc.perform(get("/assessments/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value(
+                        "Patient introuvable."
+                ));
+
+        verify(assessmentService).assessByPatientId(999);
     }
 }
