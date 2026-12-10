@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -78,5 +79,22 @@ public class AssessmentControllerTest {
                 ));
 
         verify(assessmentService).assessByPatientId(999);
+    }
+
+    @Test
+    public void shouldReturn503WhenRequiredServiceIsUnavailable() throws Exception {
+
+        when(assessmentService.assessByPatientId(1))
+                .thenThrow(new HttpServerErrorException(
+                        HttpStatus.SERVICE_UNAVAILABLE
+                ));
+
+        mockMvc.perform(get("/assessments/1"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value(
+                        "Le service d’évaluation des risques est temporairement indisponible."
+                ));
+
+        verify(assessmentService).assessByPatientId(1);
     }
 }
