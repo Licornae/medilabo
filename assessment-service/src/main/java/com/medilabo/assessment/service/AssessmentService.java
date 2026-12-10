@@ -4,7 +4,10 @@ import com.medilabo.assessment.client.NoteClient;
 import com.medilabo.assessment.client.PatientClient;
 import com.medilabo.assessment.dto.NoteDto;
 import com.medilabo.assessment.dto.PatientDto;
+import com.medilabo.assessment.exception.PatientNotFoundException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -33,7 +36,17 @@ public class AssessmentService {
 
     public String assessByPatientId(Integer patientId) {
 
-        PatientDto patient = patientClient.getPatientById(patientId);
+        PatientDto patient;
+
+        try {
+            patient = patientClient.getPatientById(patientId);
+        } catch (HttpClientErrorException exception) {
+            if (exception.getStatusCode().equals(HttpStatus.NOT_FOUND)) {
+                throw new PatientNotFoundException(exception);
+            }
+
+            throw exception;
+        }
 
         List<NoteDto> notes = noteClient.getNotesByPatientId(patientId);
 
