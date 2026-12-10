@@ -9,9 +9,11 @@ import com.medilabo.frontend.service.PatientService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -214,6 +216,40 @@ public class PatientControllerTest {
                 .andExpect(view().name("patient-detail"))
                 .andExpect(model().attribute("patient", patient))
                 .andExpect(model().attribute("risk", "InDanger"));
+
+        verify(assessmentService).getAssessmentByPatientId(3);
+    }
+
+    @Test
+    public void shouldDisplayPatientDetailWhenRiskAssessmentIsNotDefined()
+            throws Exception {
+
+        Patient patient = new Patient();
+        patient.setId(3);
+        patient.setFirstName("Test");
+        patient.setLastName("TestInDanger");
+        patient.setBirthDate(LocalDate.of(2004, 6, 18));
+        patient.setGender("M");
+        patient.setAddress("Test address");
+        patient.setPhoneNumber("0102030405");
+
+        when(patientService.getPatientById(3))
+                .thenReturn(patient);
+
+        when(noteService.getNotesByPatientId(3))
+                .thenReturn(List.of());
+
+        when(assessmentService.getAssessmentByPatientId(3))
+                .thenThrow(new HttpClientErrorException(HttpStatus.valueOf(422)));
+
+        mockMvc.perform(get("/patients/3"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("patient-detail"))
+                .andExpect(model().attribute("patient", patient))
+                .andExpect(model().attribute("notes", List.of()))
+                .andExpect(model().attributeDoesNotExist("risk"))
+                .andExpect(model().attribute("riskError",
+                        "L’évaluation des risques n’est pas définie pour ce patient."));
 
         verify(assessmentService).getAssessmentByPatientId(3);
     }
