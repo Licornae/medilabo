@@ -10,6 +10,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.ui.Model;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 @Controller
 public class PatientController {
@@ -52,8 +54,10 @@ public class PatientController {
             } else {
                 throw exception;
             }
-        }
+        } catch (HttpServerErrorException | ResourceAccessException exception) {
 
+            model.addAttribute("riskError","L’évaluation des risques est temporairement indisponible.");
+        }
         return "patient-detail";
     }
 
