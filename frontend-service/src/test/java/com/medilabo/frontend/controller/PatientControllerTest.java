@@ -202,7 +202,7 @@ public class PatientControllerTest {
         Patient patient = new Patient();
         patient.setId(3);
         patient.setFirstName("Test");
-        patient.setLastName("TestInDanger");
+        patient.setLastName("TestLastName");
         patient.setBirthDate(LocalDate.of(2004, 6, 18));
         patient.setGender("M");
         patient.setAddress("Test address");
@@ -218,7 +218,9 @@ public class PatientControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("patient-detail"))
                 .andExpect(model().attribute("patient", patient))
-                .andExpect(model().attribute("risk", "InDanger"));
+                .andExpect(model().attribute("risk", "InDanger"))
+                .andExpect(content().string(containsString("Évaluation du risque de diabète")))
+                .andExpect(content().string(containsString("InDanger")));
 
         verify(assessmentService).getAssessmentByPatientId(3);
     }
@@ -253,7 +255,10 @@ public class PatientControllerTest {
                 .andExpect(model().attribute("notes", List.of()))
                 .andExpect(model().attributeDoesNotExist("risk"))
                 .andExpect(model().attribute("riskError",
-                        "L’évaluation des risques n’est pas définie pour ce patient."));
+                        "L’évaluation des risques n’est pas définie pour ce patient."))
+                .andExpect(content().string(containsString(
+                        "L’évaluation des risques n’est pas définie pour ce patient."
+                )));
 
         verify(assessmentService).getAssessmentByPatientId(3);
     }
@@ -285,7 +290,10 @@ public class PatientControllerTest {
                 .andExpect(model().attribute("notes", List.of()))
                 .andExpect(model().attributeDoesNotExist("risk"))
                 .andExpect(model().attribute("riskError",
-                        "L’évaluation des risques est temporairement indisponible."));
+                        "L’évaluation des risques est temporairement indisponible."))
+                .andExpect(content().string(containsString(
+                        "L’évaluation des risques est temporairement indisponible."
+                )));
 
         verify(assessmentService).getAssessmentByPatientId(3);
     }
@@ -317,7 +325,10 @@ public class PatientControllerTest {
                 .andExpect(model().attribute("notes", List.of()))
                 .andExpect(model().attributeDoesNotExist("risk"))
                 .andExpect(model().attribute("riskError",
-                        "L’évaluation des risques est temporairement indisponible."));
+                        "L’évaluation des risques est temporairement indisponible."))
+                .andExpect(content().string(containsString(
+                        "L’évaluation des risques est temporairement indisponible."
+                )));
 
         verify(assessmentService).getAssessmentByPatientId(3);
     }
