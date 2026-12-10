@@ -1,7 +1,9 @@
 package com.medilabo.frontend.controller;
 
+import com.medilabo.frontend.dto.AssessmentDto;
 import com.medilabo.frontend.model.Note;
 import com.medilabo.frontend.model.Patient;
+import com.medilabo.frontend.service.AssessmentService;
 import com.medilabo.frontend.service.NoteService;
 import com.medilabo.frontend.service.PatientService;
 import org.junit.jupiter.api.Test;
@@ -11,6 +13,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
@@ -34,6 +37,9 @@ public class PatientControllerTest {
 
     @MockitoBean
     private NoteService noteService;
+
+    @MockitoBean
+    private AssessmentService assessmentService;
 
     @Test
     public void shouldDisplayPatientList() throws Exception {
@@ -179,5 +185,33 @@ public class PatientControllerTest {
                         && note.getPatient().equals("TestBorderline")
                         && note.getNote().equals("Nouvelle note médicale")
         ));
+    }
+
+    @Test
+    @WithMockUser
+    public void shouldDisplayRiskAssessmentOnPatientDetail() throws Exception {
+
+        Patient patient = new Patient();
+        patient.setId(3);
+        patient.setFirstName("Test");
+        patient.setLastName("TestInDanger");
+        patient.setBirthDate(LocalDate.of(2004, 6, 18));
+        patient.setGender("M");
+        patient.setAddress("Test address");
+        patient.setPhoneNumber("0102030405");
+
+        when(patientService.getPatientById(3)).thenReturn(patient);
+
+        when(noteService.getNotesByPatientId(3)).thenReturn(List.of());
+
+        when(assessmentService.getAssessmentByPatientId(3)).thenReturn(new AssessmentDto(3, "InDanger"));
+
+        mockMvc.perform(get("/patients/3"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("patient-detail"))
+                .andExpect(model().attribute("patient", patient))
+                .andExpect(model().attribute("risk", "InDanger"));
+
+        verify(assessmentService).getAssessmentByPatientId(3);
     }
 }
