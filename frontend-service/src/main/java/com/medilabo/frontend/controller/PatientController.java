@@ -9,6 +9,7 @@ import com.medilabo.frontend.service.PatientService;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.ui.Model;
+import org.springframework.web.client.HttpClientErrorException;
 
 @Controller
 public class PatientController {
@@ -37,9 +38,21 @@ public class PatientController {
         model.addAttribute("patient", patientService.getPatientById(id));
         model.addAttribute("notes", noteService.getNotesByPatientId(id));
 
-        AssessmentDto assessment = assessmentService.getAssessmentByPatientId(id);
+        try {
+            AssessmentDto assessment = assessmentService.getAssessmentByPatientId(id);
 
-        model.addAttribute("risk", assessment.risk());
+            model.addAttribute("risk", assessment.risk());
+
+        } catch (HttpClientErrorException exception) {
+
+            if (exception.getStatusCode().value() == 422) {
+
+                model.addAttribute("riskError", "L’évaluation des risques n’est pas définie pour ce patient.");
+
+            } else {
+                throw exception;
+            }
+        }
 
         return "patient-detail";
     }
