@@ -14,6 +14,8 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -250,6 +252,69 @@ public class PatientControllerTest {
                 .andExpect(model().attributeDoesNotExist("risk"))
                 .andExpect(model().attribute("riskError",
                         "L’évaluation des risques n’est pas définie pour ce patient."));
+
+        verify(assessmentService).getAssessmentByPatientId(3);
+    }
+
+    @Test
+    public void shouldDisplayPatientDetailWhenAssessmentServiceIsUnavailable() throws Exception {
+
+        Patient patient = new Patient();
+        patient.setId(3);
+        patient.setFirstName("Test");
+        patient.setLastName("TestInDanger");
+        patient.setBirthDate(LocalDate.of(2004, 6, 18));
+        patient.setGender("M");
+        patient.setAddress("Test address");
+        patient.setPhoneNumber("0102030405");
+
+        when(patientService.getPatientById(3)).thenReturn(patient);
+
+        when(noteService.getNotesByPatientId(3)).thenReturn(List.of());
+
+        when(assessmentService.getAssessmentByPatientId(3))
+                .thenThrow(new HttpServerErrorException(HttpStatus.SERVICE_UNAVAILABLE));
+
+        mockMvc.perform(get("/patients/3"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("patient-detail"))
+                .andExpect(model().attribute("patient", patient))
+                .andExpect(model().attribute("notes", List.of()))
+                .andExpect(model().attributeDoesNotExist("risk"))
+                .andExpect(model().attribute("riskError",
+                        "L’évaluation des risques est temporairement indisponible."));
+
+        verify(assessmentService).getAssessmentByPatientId(3);
+    }
+
+    @Test
+    public void shouldDisplayPatientDetailWhenAssessmentConnectionFails() throws Exception {
+
+        Patient patient = new Patient();
+        patient.setId(3);
+        patient.setFirstName("Test");
+        patient.setLastName("TestInDanger");
+        patient.setBirthDate(LocalDate.of(2004, 6, 18));
+        patient.setGender("M");
+        patient.setAddress("Test address");
+        patient.setPhoneNumber("0102030405");
+
+        when(patientService.getPatientById(3)).thenReturn(patient);
+
+        when(noteService.getNotesByPatientId(3)).thenReturn(List.of());
+
+        when(assessmentService.getAssessmentByPatientId(3))
+                .thenThrow(new ResourceAccessException(
+                        "Connection refused"));
+
+        mockMvc.perform(get("/patients/3"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("patient-detail"))
+                .andExpect(model().attribute("patient", patient))
+                .andExpect(model().attribute("notes", List.of()))
+                .andExpect(model().attributeDoesNotExist("risk"))
+                .andExpect(model().attribute("riskError",
+                        "L’évaluation des risques est temporairement indisponible."));
 
         verify(assessmentService).getAssessmentByPatientId(3);
     }
