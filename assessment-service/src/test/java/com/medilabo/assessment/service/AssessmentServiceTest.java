@@ -4,6 +4,7 @@ import com.medilabo.assessment.client.NoteClient;
 import com.medilabo.assessment.client.PatientClient;
 import com.medilabo.assessment.dto.NoteDto;
 import com.medilabo.assessment.dto.PatientDto;
+import com.medilabo.assessment.exception.PatientNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -102,7 +103,7 @@ public class AssessmentServiceTest {
                 .thenThrow(new HttpClientErrorException(HttpStatus.NOT_FOUND));
 
         assertThatThrownBy(() -> assessmentService.assessByPatientId(999))
-                .isInstanceOf(HttpClientErrorException.class);
+                .isInstanceOf(PatientNotFoundException.class);
 
         verify(patientClient).getPatientById(999);
 

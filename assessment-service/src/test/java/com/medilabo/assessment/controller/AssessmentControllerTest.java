@@ -1,6 +1,7 @@
 package com.medilabo.assessment.controller;
 
 import com.medilabo.assessment.exception.GlobalExceptionHandler;
+import com.medilabo.assessment.exception.PatientNotFoundException;
 import com.medilabo.assessment.exception.RiskAssessmentNotDefinedException;
 import com.medilabo.assessment.service.AssessmentService;
 import org.junit.jupiter.api.BeforeEach;
@@ -66,11 +67,8 @@ public class AssessmentControllerTest {
     public void shouldReturn404WhenPatientNotFound() throws Exception {
 
         when(assessmentService.assessByPatientId(999))
-                .thenThrow(HttpClientErrorException.create(
-                        HttpStatus.NOT_FOUND, "Not Found",
-                        HttpHeaders.EMPTY,
-                        new byte[0],
-                        null
+                .thenThrow(new PatientNotFoundException(
+                        new HttpClientErrorException(HttpStatus.NOT_FOUND)
                 ));
 
         mockMvc.perform(get("/assessments/999"))
