@@ -1,5 +1,6 @@
 package com.medilabo.assessment.controller;
 
+import com.medilabo.assessment.exception.GlobalExceptionHandler;
 import com.medilabo.assessment.exception.RiskAssessmentNotDefinedException;
 import com.medilabo.assessment.service.AssessmentService;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +23,10 @@ public class AssessmentControllerTest {
         assessmentService = mock(AssessmentService.class);
 
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new AssessmentController(assessmentService))
+                .standaloneSetup(
+                        new AssessmentController(assessmentService)
+                )
+                .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
 
