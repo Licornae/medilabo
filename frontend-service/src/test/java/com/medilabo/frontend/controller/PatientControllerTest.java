@@ -78,6 +78,9 @@ public class PatientControllerTest {
         when(noteService.getNotesByPatientId(1))
                 .thenReturn(List.of(note));
 
+        when(assessmentService.getAssessmentByPatientId(1))
+                .thenReturn(new AssessmentDto(1, "None"));
+
         mockMvc.perform(get("/patients/1"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("patient-detail"))
