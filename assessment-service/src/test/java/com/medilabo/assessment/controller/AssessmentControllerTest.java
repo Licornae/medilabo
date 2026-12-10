@@ -115,4 +115,21 @@ public class AssessmentControllerTest {
 
         verify(assessmentService).assessByPatientId(1);
     }
+
+    @Test
+    public void shouldReturn502WhenUpstreamAuthenticationFails() throws Exception {
+
+        when(assessmentService.assessByPatientId(1))
+                .thenThrow(new HttpClientErrorException(
+                        HttpStatus.UNAUTHORIZED
+                ));
+
+        mockMvc.perform(get("/assessments/1"))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.message").value(
+                        "Impossible de récupérer les données nécessaires à l’évaluation."
+                ));
+
+        verify(assessmentService).assessByPatientId(1);
+    }
 }
