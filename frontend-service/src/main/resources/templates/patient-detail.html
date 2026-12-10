@@ -39,6 +39,17 @@
     <strong>Téléphone :</strong>
     <span th:text="${patient.phoneNumber}"></span>
 </p>
+<section>
+    <h2>Évaluation du risque de diabète</h2>
+
+    <p th:if="${risk != null}">
+        Niveau de risque :
+        <Strong th:text="${risk}"></Strong>
+    </p>
+
+    <p th:if="${riskError != null}"
+    th:text="${riskError}"></p>
+</section>
 
 <h2>Notes médicales</h2>
 <div th:if="${#lists.isEmpty(notes)}">
