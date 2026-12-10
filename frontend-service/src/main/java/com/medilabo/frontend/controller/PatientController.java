@@ -1,6 +1,7 @@
 package com.medilabo.frontend.controller;
 
 import com.medilabo.frontend.dto.AssessmentDto;
+import com.medilabo.frontend.exception.RiskAssessmentException;
 import com.medilabo.frontend.model.Note;
 import com.medilabo.frontend.model.Patient;
 import com.medilabo.frontend.service.AssessmentService;
@@ -9,9 +10,6 @@ import com.medilabo.frontend.service.PatientService;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.ui.Model;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
-import org.springframework.web.client.ResourceAccessException;
 
 @Controller
 public class PatientController {
@@ -41,22 +39,13 @@ public class PatientController {
         model.addAttribute("notes", noteService.getNotesByPatientId(id));
 
         try {
-            AssessmentDto assessment = assessmentService.getAssessmentByPatientId(id);
 
+            AssessmentDto assessment = assessmentService.getAssessmentByPatientId(id);
             model.addAttribute("risk", assessment.risk());
 
-        } catch (HttpClientErrorException exception) {
+        } catch (RiskAssessmentException exception) {
 
-            if (exception.getStatusCode().value() == 422) {
-
-                model.addAttribute("riskError", "L’évaluation des risques n’est pas définie pour ce patient.");
-
-            } else {
-                throw exception;
-            }
-        } catch (HttpServerErrorException | ResourceAccessException exception) {
-
-            model.addAttribute("riskError","L’évaluation des risques est temporairement indisponible.");
+            model.addAttribute("riskError", exception.getMessage());
         }
         return "patient-detail";
     }

@@ -1,6 +1,7 @@
 package com.medilabo.frontend.controller;
 
 import com.medilabo.frontend.dto.AssessmentDto;
+import com.medilabo.frontend.exception.RiskAssessmentException;
 import com.medilabo.frontend.model.Note;
 import com.medilabo.frontend.model.Patient;
 import com.medilabo.frontend.service.AssessmentService;
@@ -242,7 +243,8 @@ public class PatientControllerTest {
                 .thenReturn(List.of());
 
         when(assessmentService.getAssessmentByPatientId(3))
-                .thenThrow(new HttpClientErrorException(HttpStatus.valueOf(422)));
+                .thenThrow(RiskAssessmentException.notDefined(
+                        new HttpClientErrorException(HttpStatus.valueOf(422))));
 
         mockMvc.perform(get("/patients/3"))
                 .andExpect(status().isOk())
@@ -273,7 +275,8 @@ public class PatientControllerTest {
         when(noteService.getNotesByPatientId(3)).thenReturn(List.of());
 
         when(assessmentService.getAssessmentByPatientId(3))
-                .thenThrow(new HttpServerErrorException(HttpStatus.SERVICE_UNAVAILABLE));
+                .thenThrow(RiskAssessmentException.unavailable(
+                        new HttpServerErrorException(HttpStatus.SERVICE_UNAVAILABLE)));
 
         mockMvc.perform(get("/patients/3"))
                 .andExpect(status().isOk())
@@ -304,8 +307,8 @@ public class PatientControllerTest {
         when(noteService.getNotesByPatientId(3)).thenReturn(List.of());
 
         when(assessmentService.getAssessmentByPatientId(3))
-                .thenThrow(new ResourceAccessException(
-                        "Connection refused"));
+                .thenThrow(RiskAssessmentException.unavailable(
+                        new ResourceAccessException("Connection refused")));
 
         mockMvc.perform(get("/patients/3"))
                 .andExpect(status().isOk())
