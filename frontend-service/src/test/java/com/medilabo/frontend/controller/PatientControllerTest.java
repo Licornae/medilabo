@@ -1,16 +1,26 @@
 package com.medilabo.frontend.controller;
 
+import com.medilabo.frontend.config.SecurityConfig;
+import com.medilabo.frontend.dto.AssessmentDto;
+import com.medilabo.frontend.exception.RiskAssessmentException;
 import com.medilabo.frontend.model.Note;
 import com.medilabo.frontend.model.Patient;
+import com.medilabo.frontend.service.AssessmentService;
 import com.medilabo.frontend.service.NoteService;
 import com.medilabo.frontend.service.PatientService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
@@ -18,11 +28,19 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(PatientController.class)
+@WebMvcTest(
+        controllers = PatientController.class,
+        properties = {
+                "app.security.username=test-user",
+                "app.security.password=test-password"
+        }
+)
+@Import(SecurityConfig.class)
 @WithMockUser
 public class PatientControllerTest {
 
@@ -34,6 +52,9 @@ public class PatientControllerTest {
 
     @MockitoBean
     private NoteService noteService;
+
+    @MockitoBean
+    private AssessmentService assessmentService;
 
     @Test
     public void shouldDisplayPatientList() throws Exception {
@@ -71,6 +92,9 @@ public class PatientControllerTest {
 
         when(noteService.getNotesByPatientId(1))
                 .thenReturn(List.of(note));
+
+        when(assessmentService.getAssessmentByPatientId(1))
+                .thenReturn(new AssessmentDto(1, "None"));
 
         mockMvc.perform(get("/patients/1"))
                 .andExpect(status().isOk())
@@ -179,5 +203,160 @@ public class PatientControllerTest {
                         && note.getPatient().equals("TestBorderline")
                         && note.getNote().equals("Nouvelle note médicale")
         ));
+    }
+
+    @Test
+    @WithMockUser
+    public void shouldDisplayRiskAssessmentOnPatientDetail() throws Exception {
+
+        Patient patient = new Patient();
+        patient.setId(3);
+        patient.setFirstName("Test");
+        patient.setLastName("TestLastName");
+        patient.setBirthDate(LocalDate.of(2004, 6, 18));
+        patient.setGender("M");
+        patient.setAddress("Test address");
+        patient.setPhoneNumber("0102030405");
+
+        when(patientService.getPatientById(3)).thenReturn(patient);
+
+        when(noteService.getNotesByPatientId(3)).thenReturn(List.of());
+
+        when(assessmentService.getAssessmentByPatientId(3)).thenReturn(new AssessmentDto(3, "InDanger"));
+
+        mockMvc.perform(get("/patients/3"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("patient-detail"))
+                .andExpect(model().attribute("patient", patient))
+                .andExpect(model().attribute("risk", "InDanger"))
+                .andExpect(content().string(containsString("Évaluation du risque de diabète")))
+                .andExpect(content().string(containsString("InDanger")));
+
+        verify(assessmentService).getAssessmentByPatientId(3);
+    }
+
+    @Test
+    public void shouldDisplayPatientDetailWhenRiskAssessmentIsNotDefined()
+            throws Exception {
+
+        Patient patient = new Patient();
+        patient.setId(3);
+        patient.setFirstName("Test");
+        patient.setLastName("TestInDanger");
+        patient.setBirthDate(LocalDate.of(2004, 6, 18));
+        patient.setGender("M");
+        patient.setAddress("Test address");
+        patient.setPhoneNumber("0102030405");
+
+        when(patientService.getPatientById(3))
+                .thenReturn(patient);
+
+        when(noteService.getNotesByPatientId(3))
+                .thenReturn(List.of());
+
+        when(assessmentService.getAssessmentByPatientId(3))
+                .thenThrow(RiskAssessmentException.notDefined(
+                        new HttpClientErrorException(HttpStatus.valueOf(422))));
+
+        mockMvc.perform(get("/patients/3"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("patient-detail"))
+                .andExpect(model().attribute("patient", patient))
+                .andExpect(model().attribute("notes", List.of()))
+                .andExpect(model().attributeDoesNotExist("risk"))
+                .andExpect(model().attribute("riskError",
+                        "L’évaluation des risques n’est pas définie pour ce patient."))
+                .andExpect(content().string(containsString(
+                        "L’évaluation des risques n’est pas définie pour ce patient."
+                )));
+
+        verify(assessmentService).getAssessmentByPatientId(3);
+    }
+
+    @Test
+    public void shouldDisplayPatientDetailWhenAssessmentServiceIsUnavailable() throws Exception {
+
+        Patient patient = new Patient();
+        patient.setId(3);
+        patient.setFirstName("Test");
+        patient.setLastName("TestInDanger");
+        patient.setBirthDate(LocalDate.of(2004, 6, 18));
+        patient.setGender("M");
+        patient.setAddress("Test address");
+        patient.setPhoneNumber("0102030405");
+
+        when(patientService.getPatientById(3)).thenReturn(patient);
+
+        when(noteService.getNotesByPatientId(3)).thenReturn(List.of());
+
+        when(assessmentService.getAssessmentByPatientId(3))
+                .thenThrow(RiskAssessmentException.unavailable(
+                        new HttpServerErrorException(HttpStatus.SERVICE_UNAVAILABLE)));
+
+        mockMvc.perform(get("/patients/3"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("patient-detail"))
+                .andExpect(model().attribute("patient", patient))
+                .andExpect(model().attribute("notes", List.of()))
+                .andExpect(model().attributeDoesNotExist("risk"))
+                .andExpect(model().attribute("riskError",
+                        "L’évaluation des risques est temporairement indisponible."))
+                .andExpect(content().string(containsString(
+                        "L’évaluation des risques est temporairement indisponible."
+                )));
+
+        verify(assessmentService).getAssessmentByPatientId(3);
+    }
+
+    @Test
+    public void shouldDisplayPatientDetailWhenAssessmentConnectionFails() throws Exception {
+
+        Patient patient = new Patient();
+        patient.setId(3);
+        patient.setFirstName("Test");
+        patient.setLastName("TestInDanger");
+        patient.setBirthDate(LocalDate.of(2004, 6, 18));
+        patient.setGender("M");
+        patient.setAddress("Test address");
+        patient.setPhoneNumber("0102030405");
+
+        when(patientService.getPatientById(3)).thenReturn(patient);
+
+        when(noteService.getNotesByPatientId(3)).thenReturn(List.of());
+
+        when(assessmentService.getAssessmentByPatientId(3))
+                .thenThrow(RiskAssessmentException.unavailable(
+                        new ResourceAccessException("Connection refused")));
+
+        mockMvc.perform(get("/patients/3"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("patient-detail"))
+                .andExpect(model().attribute("patient", patient))
+                .andExpect(model().attribute("notes", List.of()))
+                .andExpect(model().attributeDoesNotExist("risk"))
+                .andExpect(model().attribute("riskError",
+                        "L’évaluation des risques est temporairement indisponible."))
+                .andExpect(content().string(containsString(
+                        "L’évaluation des risques est temporairement indisponible."
+                )));
+
+        verify(assessmentService).getAssessmentByPatientId(3);
+    }
+
+    @Test
+    public void shouldLogoutAuthenticatedUser() throws Exception {
+
+        mockMvc.perform(post("/logout")
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?logout"))
+                .andExpect(unauthenticated());
+    }
+
+    @Test
+    public void shouldRejectLogoutWithoutCsrfToken() throws Exception {
+
+        mockMvc.perform(post("/logout"))
+                .andExpect(status().isForbidden());
     }
 }

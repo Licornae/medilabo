@@ -1,7 +1,10 @@
 package com.medilabo.frontend.controller;
 
+import com.medilabo.frontend.dto.AssessmentDto;
+import com.medilabo.frontend.exception.RiskAssessmentException;
 import com.medilabo.frontend.model.Note;
 import com.medilabo.frontend.model.Patient;
+import com.medilabo.frontend.service.AssessmentService;
 import com.medilabo.frontend.service.NoteService;
 import com.medilabo.frontend.service.PatientService;
 import org.springframework.stereotype.Controller;
@@ -13,10 +16,17 @@ public class PatientController {
 
     private final NoteService noteService;
     private final PatientService patientService;
+    private final AssessmentService assessmentService;
 
-    public PatientController(NoteService noteService, PatientService patientService) {
+    public PatientController(NoteService noteService, PatientService patientService, AssessmentService assessmentService) {
         this.noteService = noteService;
         this.patientService = patientService;
+        this.assessmentService = assessmentService;
+    }
+
+    @GetMapping("/")
+    public String redirectToPatientList() {
+        return "redirect:/patients";
     }
 
     @GetMapping("/patients")
@@ -33,6 +43,15 @@ public class PatientController {
         model.addAttribute("patient", patientService.getPatientById(id));
         model.addAttribute("notes", noteService.getNotesByPatientId(id));
 
+        try {
+
+            AssessmentDto assessment = assessmentService.getAssessmentByPatientId(id);
+            model.addAttribute("risk", assessment.risk());
+
+        } catch (RiskAssessmentException exception) {
+
+            model.addAttribute("riskError", exception.getMessage());
+        }
         return "patient-detail";
     }
 
@@ -86,4 +105,6 @@ public class PatientController {
 
         return "redirect:/patients/" + id;
     }
+
+
 }

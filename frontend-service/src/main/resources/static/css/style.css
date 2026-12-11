@@ -130,6 +130,30 @@ button:hover,
     font-size: 0.9rem;
 }
 
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.page-header h1 {
+    margin: 0;
+}
+
+.logout-form {
+    margin: 0;
+}
+
+.button-logout {
+    background-color: #b10e1e;
+}
+
+.button-logout:hover {
+    background-color: #850b17;
+}
+
 @media (max-width: 700px) {
     .container {
         margin: 20px 12px;
@@ -144,5 +168,9 @@ button:hover,
     table {
         display: block;
         overflow-x: auto;
+    }
+
+    .page-header {
+        flex-wrap: wrap;
     }
 }
