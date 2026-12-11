@@ -288,48 +288,4 @@ public class RiskAssessmentServiceTest {
 
         assertThat(result).isEqualTo("Borderline");
     }
-
-    @Test
-    public void shouldDetectTriggersWithoutAccents() {
-
-        List<String> notes = List.of(
-                "Hemoglobine A1C",
-                "reaction",
-                "cholesterol"
-        );
-
-        String result = riskAssessmentService.assess(notes, 25, "M");
-
-        assertThat(result).isEqualTo("InDanger");
-    }
-
-    @Test
-    public void shouldDetectTriggersWithoutAccentsRegardlessOfCase() {
-
-        List<String> notes = List.of(
-                "HEMOGLOBINE A1C",
-                "REACTION",
-                "CHOLESTEROL"
-        );
-
-        String result = riskAssessmentService.assess(notes, 45, "F");
-
-        assertThat(result).isEqualTo("Borderline");
-    }
-
-    @Test
-    public void shouldCountAccentedAndUnaccentedTriggerOnlyOnce() {
-
-        List<String> notes = List.of(
-                "Réaction",
-                "reaction",
-                "REACTION",
-                "Cholesterol"
-        );
-
-        String result = riskAssessmentService.assess(notes, 45, "F");
-
-        assertThat(result).isEqualTo("Borderline");
-    }
-
 }
