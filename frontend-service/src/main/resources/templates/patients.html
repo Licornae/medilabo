@@ -10,7 +10,15 @@
 
 <main class="container">
 
-    <h1>Liste des patients</h1>
+    <header class="page-header">
+        <h1>Liste des patients</h1>
+
+        <form class="logout-form" th:action="@{/logout}" method="post">
+            <button class="button-logout" type="submit">
+                Se déconnecter
+            </button>
+        </form>
+    </header>
 
     <div class="toolbar">
         <a class="button" th:href="@{/patients/new}">
