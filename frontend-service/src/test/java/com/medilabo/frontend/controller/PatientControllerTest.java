@@ -1,5 +1,6 @@
 package com.medilabo.frontend.controller;
 
+import com.medilabo.frontend.config.SecurityConfig;
 import com.medilabo.frontend.dto.AssessmentDto;
 import com.medilabo.frontend.exception.RiskAssessmentException;
 import com.medilabo.frontend.model.Note;
@@ -10,6 +11,7 @@ import com.medilabo.frontend.service.PatientService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -26,11 +28,19 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(PatientController.class)
+@WebMvcTest(
+        controllers = PatientController.class,
+        properties = {
+                "app.security.username=test-user",
+                "app.security.password=test-password"
+        }
+)
+@Import(SecurityConfig.class)
 @WithMockUser
 public class PatientControllerTest {
 
@@ -331,5 +341,22 @@ public class PatientControllerTest {
                 )));
 
         verify(assessmentService).getAssessmentByPatientId(3);
+    }
+
+    @Test
+    public void shouldLogoutAuthenticatedUser() throws Exception {
+
+        mockMvc.perform(post("/logout")
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?logout"))
+                .andExpect(unauthenticated());
+    }
+
+    @Test
+    public void shouldRejectLogoutWithoutCsrfToken() throws Exception {
+
+        mockMvc.perform(post("/logout"))
+                .andExpect(status().isForbidden());
     }
 }
