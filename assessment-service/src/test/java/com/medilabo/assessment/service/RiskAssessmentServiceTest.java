@@ -1,6 +1,7 @@
 package com.medilabo.assessment.service;
 
 import com.medilabo.assessment.exception.RiskAssessmentNotDefinedException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -13,10 +14,15 @@ import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 public class RiskAssessmentServiceTest {
 
+    private RiskAssessmentService riskAssessmentService;
+
+    @BeforeEach
+    public void setUp() {
+        riskAssessmentService = new RiskAssessmentService();
+    }
+
     @Test
     public void shouldReturnNoneWhenNoTriggerIsFound() {
-
-        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
 
         List<String> notes = List.of(
                 "Le patient déclare qu'il se sent très bien"
@@ -29,8 +35,6 @@ public class RiskAssessmentServiceTest {
 
     @Test
     public void shouldReturnBorderlineForPatientOver30WithThreeTriggers() {
-
-        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
 
         List<String> notes = List.of(
                 "Le patient déclare qu'il ressent beaucoup de stress au travail " +
@@ -48,8 +52,6 @@ public class RiskAssessmentServiceTest {
     @Test
     public void shouldReturnInDangerForManUnder30WithThreeTriggers() {
 
-        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
-
         List<String> notes = List.of(
                 "Le patient déclare qu'il fume depuis peu",
                 "Le patient déclare qu'il est fumeur et qu'il a cessé de fumer l'année dernière " +
@@ -65,8 +67,6 @@ public class RiskAssessmentServiceTest {
     @Test
     public void shouldReturnInDangerForWomanUnder30WithFourTriggers() {
 
-        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
-
         List<String> notes = List.of(
                 "Le patient présente un poids anormal",
                 "Le taux de cholestérol est élevé",
@@ -81,8 +81,6 @@ public class RiskAssessmentServiceTest {
     @ParameterizedTest
     @ValueSource(ints = {6, 7})
     public void shouldReturnInDangerForPatientOver30(int triggerCount) {
-
-        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
 
         List<String> triggers = List.of(
                 "Hémoglobine A1C",
@@ -105,8 +103,6 @@ public class RiskAssessmentServiceTest {
     @ValueSource(ints = {5, 6})
     public void shouldReturnEarlyOnsetForManUnder30(int triggerCount) {
 
-        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
-
         List<String> triggers = List.of(
                 "Hémoglobine A1C",
                 "Microalbumine",
@@ -126,8 +122,6 @@ public class RiskAssessmentServiceTest {
     @ParameterizedTest
     @ValueSource(ints = {7, 8})
     public void shouldReturnEarlyOnsetForWomanUnder30(int triggerCount) {
-
-        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
 
         List<String> triggers = List.of(
                 "Hémoglobine A1C",
@@ -151,8 +145,6 @@ public class RiskAssessmentServiceTest {
     @ValueSource(ints = {8, 9})
     public void shouldReturnEarlyOnsetForPatientOver30(int triggerCount) {
 
-        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
-
         List<String> triggers = List.of(
                 "Hémoglobine A1C",
                 "Microalbumine",
@@ -175,8 +167,6 @@ public class RiskAssessmentServiceTest {
     @Test
     public void shouldReturnNoneForReferencePatient() {
 
-        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
-
         List<String> notes = List.of(
                 "Le patient déclare qu'il 'se sent très bien' Poids égal ou inférieur au poids recommandé"
         );
@@ -188,8 +178,6 @@ public class RiskAssessmentServiceTest {
 
     @Test
     public void shouldReturnEarlyOnsetForReferencePatient() {
-
-        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
 
         List<String> notes = List.of(
                 "Le patient déclare qu'il lui est devenu difficile de monter les escaliers " +
@@ -220,8 +208,6 @@ public class RiskAssessmentServiceTest {
     })
     public void shouldThrowExceptionWhenRiskAssessmentIsNotDefined(
             int age, String gender, int triggerCount) {
-
-        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
 
         List<String> triggers = List.of(
                 "Hémoglobine A1C",
@@ -254,8 +240,6 @@ public class RiskAssessmentServiceTest {
     })
     public void shouldAssessPatientExactly30YearsOld(
             int triggerCount, String expectedRisk) {
-
-        RiskAssessmentService riskAssessmentService = new RiskAssessmentService();
 
         List<String> triggers = List.of(
                 "Hémoglobine A1C",
@@ -294,9 +278,6 @@ public class RiskAssessmentServiceTest {
     })
     public void shouldDetectEachTriggerRegardlessOfCase(String trigger) {
 
-        RiskAssessmentService riskAssessmentService =
-                new RiskAssessmentService();
-
         String otherTrigger = "POIDS".equals(trigger)
                 ? "Taille"
                 : "Poids";
@@ -307,4 +288,48 @@ public class RiskAssessmentServiceTest {
 
         assertThat(result).isEqualTo("Borderline");
     }
+
+    @Test
+    public void shouldDetectTriggersWithoutAccents() {
+
+        List<String> notes = List.of(
+                "Hemoglobine A1C",
+                "reaction",
+                "cholesterol"
+        );
+
+        String result = riskAssessmentService.assess(notes, 25, "M");
+
+        assertThat(result).isEqualTo("InDanger");
+    }
+
+    @Test
+    public void shouldDetectTriggersWithoutAccentsRegardlessOfCase() {
+
+        List<String> notes = List.of(
+                "HEMOGLOBINE A1C",
+                "REACTION",
+                "CHOLESTEROL"
+        );
+
+        String result = riskAssessmentService.assess(notes, 45, "F");
+
+        assertThat(result).isEqualTo("Borderline");
+    }
+
+    @Test
+    public void shouldCountAccentedAndUnaccentedTriggerOnlyOnce() {
+
+        List<String> notes = List.of(
+                "Réaction",
+                "reaction",
+                "REACTION",
+                "Cholesterol"
+        );
+
+        String result = riskAssessmentService.assess(notes, 45, "F");
+
+        assertThat(result).isEqualTo("Borderline");
+    }
+
 }
