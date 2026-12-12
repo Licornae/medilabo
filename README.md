@@ -111,3 +111,103 @@ Certaines situations n'étant pas explicitement définies dans les besoins fonct
 <H2>Limites de l'algorithme</H2>
 L'algorithme repose sur la recherche de chaînes de caractères dans les notes médicales. Il ne réalise aucune analyse sémantique du texte. Il ne prend donc pas en compte les négations, les synonymes, les fautes d'orthographe ou le contexte médical dans lequel un terme est employé. Par exemple, la mention « Cholestérol dans la norme » est comptabilisée comme un déclencheur malgré qu’elle soit favorable. 
 
+<H1 style="color: #2563EB;">Green Code et recommandations d'amélioration</H1>
+
+<H2>Objectifs et enjeux du Green Code</H2>
+
+Le Green Code est une démarche de sobriété numérique cherchant à réduire l'impact environnemental des logiciels. Son objectif est de limiter les ressources nécessaires à leur fonctionnement, notamment la consommation de mémoire, l'utilisation du processeur, le stockage et les échanges de données.
+
+La réduction de l'empreinte environnementale du numérique constitue également un enjeu de politique publique en France. Dans le cadre de la loi REEN (Réduction de l'empreinte environnementale du numérique), l'Arcep et l'Arcom, en collaboration avec l'ADEME, ont élaboré une nouvelle version du Référentiel général d'écoconception de services numériques (RGESN), publiée en 2024. Celui-ci propose des bonnes pratiques visant à réduire les ressources informatiques et énergétiques utilisées ainsi qu'à limiter l'obsolescence des équipements.
+
+<H2>Identification des consommations de ressources inutiles</H2>
+
+L'identification des consommations de ressources inutiles peut être réalisée à l'aide de différents outils, selon la partie de l'application étudiée.
+
+L'outil EcoIndex, permet d'évaluer la performance environnementale d'une page web à partir de trois critères : le poids des données transférées, le nombre d'éléments du DOM et le nombre de requêtes HTTP. Il pourrait être utilisé pour analyser les différentes pages du frontend de MédiLabo.
+
+Concernant les microservices Java, les outils de profilage Java Flight Recorder (JFR) et JDK Mission Control (JMC) permettent d'analyser les allocations d'objets, l'utilisation de la mémoire, les méthodes les plus sollicitées et l'activité du Garbage Collector (mécanisme de la JVM chargé de libérer automatiquement la mémoire occupée par les objets qui ne sont plus accessibles par l'application).
+
+Dans un environnement conteneurisé, la commande docker stats permet également d'observer la consommation de mémoire et de processeur de chaque conteneur.
+
+<H2>Recommandations d'amélioration du projet</H2>
+
+<H3>Optimisation de l'algorithme d'évaluation des risques</H3>
+
+Dans la classe RiskAssessmentService, les termes déclencheurs sont convertis en minuscules lors de chaque évaluation. Ces termes étant pour l'instant constants, leur normalisation pourrait être réalisée une seule fois lors de l'initialisation de la classe.
+Cette optimisation permettrait de limiter les traitements répétitifs et les allocations temporaires de chaînes de caractères, sans modifier les règles métier.
+
+<H3>Pagination des données</H3>
+
+La pagination consiste à diviser un ensemble de données en plusieurs pages afin de ne récupérer et afficher qu'un nombre limité de résultats à la fois.
+Actuellement, la récupération de l'ensemble des patients peut entraîner une consommation croissante de mémoire lorsque le volume de données augmente. La mise en place d'une pagination au niveau de la base de données, du microservice patient-service et du frontend permettrait de limiter le nombre de patients chargés simultanément, de réduire le volume de données échangées entre les microservices et d'alléger l'affichage côté utilisateur.
+
+<H3>Optimisation des requêtes MongoDB</H3>
+
+Un index est une structure de données permettant à une base de données de retrouver plus efficacement les informations recherchées sans avoir à parcourir l'ensemble des documents.
+Dans MédiLabo, les notes médicales sont recherchées à partir de l'identifiant du patient (patientId). Actuellement, aucun index n'est déclaré sur ce champ dans la classe Note. La création d'un index sur le champ patientId permettrait à MongoDB de retrouver plus efficacement les notes associées à un patient, sans avoir à parcourir l'ensemble de la collection. Cette optimisation permettrait de réduire les traitements nécessaires à l'exécution des requêtes lorsque le volume de données augmente. Les index occupent toutefois un espace de stockage supplémentaire.
+
+<H3>Optimisation des ressources Docker</H3>
+
+L'architecture repose sur cinq microservices Java exécutés dans des conteneurs distincts. Chaque microservice dispose de sa propre JVM et mobilise des ressources pour son fonctionnement. L'analyse de la consommation réelle des conteneurs permettrait d'ajuster les ressources allouées à chaque service en fonction de ses besoins, sans compromettre la disponibilité de l'application.
+Les environnements de développement et de test pourraient également être arrêtés lorsqu'ils ne sont pas utilisés.
+
+<H3>Maintien d'une interface utilisateur légère</H3>
+
+Le frontend doit rester centré sur les fonctionnalités nécessaires à la gestion des patients, à la consultation des notes médicales et à l'affichage des risques.
+Il est recommandé de limiter les ressources graphiques, les dépendances inutiles et les traitements exécutés côté navigateur afin de préserver la compatibilité avec des équipements moins puissants.
+
+<H2>Bonnes pratiques déjà présentes dans le projet</H2>
+
+Le projet respecte le périmètre fonctionnel défini dans le cahier des charges, pour éviter l'ajout de fonctionnalités non demandées.
+
+Les Dockerfiles utilisent une construction multi-stage permettant de séparer les outils de compilation de l'environnement d'exécution. Les fichiers .dockerignore limitent les éléments transmis lors de la construction des images.
+
+L'algorithme d'évaluation des risques interrompt la recherche d'un terme déclencheur dès sa première occurrence, pour ne pas poursuivre inutilement cette recherche dans les autres notes.
+
+<H2>Sources et références</H2>
+
+<H3>Green Code et écoconception numérique</H3>
+
+<ul>
+  <li>OpenClassrooms — <a href="https://openclassrooms.com/fr/courses/6227476-appliquez-les-principes-du-green-it-dans-votre-entreprise/6699634-reduisez-l-empreinte-ecologique-de-votre-site-web">Appliquez les principes du Green IT dans votre entreprise — Réduisez l'empreinte écologique de votre site web</a>.</li>
+  <li>Institut du Numérique Responsable, Olivier Le Goaër (2020) — <a href="https://institutnr.org/green-code-ecrivez-du-code-vert">Green code : écrivez du code vert !</a>.</li>
+  <li>Arcep, Arcom et ADEME (2024) — <a href="https://ecoresponsable.numerique.gouv.fr/publications/referentiel-general-ecoconception/">Référentiel général d'écoconception de services numériques (RGESN)</a>.</li>
+</ul>
+
+<H3>Analyse et mesure de la consommation des ressources</H3>
+
+<ul>
+  <li>EcoIndex — <a href="https://www.ecoindex.fr/comment-ca-marche/">Comment ça marche ?</a></li>
+  <li>Oracle — <a href="https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshoot-performance-issues-using-jfr.html">Troubleshoot Performance Issues Using Flight Recorder (Java 21)</a>.</li>
+  <li>Oracle — <a href="https://docs.oracle.com/en/java/javase/21/troubleshoot/diagnostic-tools.html">Diagnostic Tools (Java 21)</a>.</li>
+  <li>Oracle — <a href="https://docs.oracle.com/en/java/java-components/jdk-mission-control/">JDK Mission Control</a>.</li>
+  <li>IBM — <a href="https://www.ibm.com/fr-fr/think/topics/garbage-collection-java">Qu'est-ce que le Garbage Collection en Java ?</a></li>
+  <li>Docker — <a href="https://docs.docker.com/reference/cli/docker/container/stats/">Docker container stats</a>.</li>
+</ul>
+
+<H3>Optimisation du code Java</H3>
+
+<ul>
+  <li>Rocheteau J., Gaillard V. et Belhaj L. (2014) — <a href="https://doi.org/10.5220/0004808302350246">How Green Are Java Best Coding Practices?</a>, SMARTGREENS 2014, pages 235-246.</li>
+</ul>
+
+<H3>Pagination des données</H3>
+
+<ul>
+  <li>Microsoft Learn — <a href="https://learn.microsoft.com/fr-fr/ef/core/querying/pagination">Pagination des données</a>.</li>
+  <li>Spring Data JPA — <a href="https://docs.spring.io/spring-data/jpa/reference/repositories/query-methods-details.html">Defining Query Methods — Paging, Iterating Large Results, Sorting &amp; Limiting</a>.</li>
+  <li>Baeldung — <a href="https://www.baeldung.com/spring-data-jpa-pagination-sorting">Pagination and Sorting using Spring Data JPA</a>.</li>
+</ul>
+
+<H3>Optimisation des requêtes MongoDB</H3>
+
+<ul>
+  <li>MongoDB — <a href="https://www.mongodb.com/docs/manual/indexes/">Indexes</a>.</li>
+</ul>
+
+<H3>Optimisation et bonnes pratiques Docker</H3>
+
+<ul>
+  <li>Docker — <a href="https://docs.docker.com/engine/containers/resource_constraints/">Resource constraints</a>.</li>
+  <li>Docker — <a href="https://docs.docker.com/build/building/best-practices/">Building best practices</a>.</li>
+</ul>
