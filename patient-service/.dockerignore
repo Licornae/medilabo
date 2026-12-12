@@ -1,0 +1,21 @@
+# Maven build artifacts
+target/
+
+# IDE configuration
+.idea/
+.run/
+*.iml
+
+# Git
+.git/
+.gitignore
+
+# Environment variables
+.env
+.env.*
+
+# Logs
+*.log
+
+# Documentation
+README.md
