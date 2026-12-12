@@ -3,6 +3,7 @@ package com.medilabo.note.security;
 import com.medilabo.note.model.Note;
 import com.medilabo.note.repository.NoteRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Tag("mongodb")
 class NoteSecurityIntegrationTest {
 
     @Autowired

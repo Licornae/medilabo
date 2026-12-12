@@ -1,6 +1,7 @@
 package com.medilabo.note.repository;
 import com.medilabo.note.model.Note;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.mongodb.test.autoconfigure.DataMongoTest;
@@ -11,6 +12,7 @@ import java.util.List;
 
 @DataMongoTest
 @ActiveProfiles("test")
+@Tag("mongodb")
 public class NoteRepositoryTest {
 
     @Autowired
