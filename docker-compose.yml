@@ -1,0 +1,91 @@
+services:
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?required}"
+      MYSQL_DATABASE: "${MYSQL_DATABASE:?required}"
+      MYSQL_USER: "${MYSQL_USER:?required}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:?required}"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u \"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" \"$$MYSQL_DATABASE\" -e 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  mongo:
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: "${MONGO_INITDB_ROOT_USERNAME:?required}"
+      MONGO_INITDB_ROOT_PASSWORD: "${MONGO_INITDB_ROOT_PASSWORD:?required}"
+      MONGO_DATABASE: "${MONGO_DATABASE:?required}"
+      MONGO_APP_USERNAME: "${MONGO_APP_USERNAME:?required}"
+      MONGO_APP_PASSWORD: "${MONGO_APP_PASSWORD:?required}"
+    volumes:
+      - mongo-data:/data/db
+      - ./docker/mongo/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --host mongo -u \"$$MONGO_APP_USERNAME\" -p \"$$MONGO_APP_PASSWORD\" --authenticationDatabase \"$$MONGO_DATABASE\" --eval 'db.runCommand({ping: 1})'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  patient-service:
+    build: ./patient-service
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/${MYSQL_DATABASE}"
+      DB_USERNAME: "${MYSQL_USER}"
+      DB_PASSWORD: "${MYSQL_PASSWORD}"
+      APP_SECURITY_USERNAME: "${APP_SECURITY_USERNAME:?required}"
+      APP_SECURITY_PASSWORD: "${APP_SECURITY_PASSWORD:?required}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  note-service:
+    build: ./note-service
+    environment:
+      MONGODB_URI: "mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD_URI:?required}@mongo:27017/${MONGO_DATABASE}"
+      APP_SECURITY_USERNAME: "${APP_SECURITY_USERNAME}"
+      APP_SECURITY_PASSWORD: "${APP_SECURITY_PASSWORD}"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  assessment-service:
+    build: ./assessment-service
+    environment:
+      GATEWAY_BASE_URL: "http://gateway-service:8081"
+      APP_SECURITY_USERNAME: "${APP_SECURITY_USERNAME}"
+      APP_SECURITY_PASSWORD: "${APP_SECURITY_PASSWORD}"
+
+  gateway-service:
+    build: ./gateway-service
+    environment:
+      PATIENT_SERVICE_URL: "http://patient-service:8080"
+      NOTE_SERVICE_URL: "http://note-service:8083"
+      ASSESSMENT_SERVICE_URL: "http://assessment-service:8084"
+
+  frontend-service:
+    build: ./frontend-service
+    ports:
+      - "127.0.0.1:8082:8082"
+    environment:
+      FRONTEND_USERNAME: "${FRONTEND_USERNAME:?required}"
+      FRONTEND_PASSWORD: "${FRONTEND_PASSWORD:?required}"
+      GATEWAY_USERNAME: "${APP_SECURITY_USERNAME}"
+      GATEWAY_PASSWORD: "${APP_SECURITY_PASSWORD}"
+      GATEWAY_BASE_URL: "http://gateway-service:8081"
+    depends_on:
+      - gateway-service
+      - patient-service
+      - note-service
+      - assessment-service
+
+volumes:
+  mysql-data:
+  mongo-data:
