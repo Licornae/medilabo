@@ -9,3 +9,8 @@ Thumbs.db
 .run/
 
 application-local.properties
+
+# Environment variables
+.env
+.env.*
+!.env.example
